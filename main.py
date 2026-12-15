@@ -14,7 +14,7 @@ Pipeline:
      deterministic Miller-Rabin test (size-tiered base sets, the 7-base
      set proven for < 2^64 at the top tier), and a cube check. If at
      least 20 composite residuals remain, one more relevant-prime batch
-     pass trial-divides them to 50,000 (tables in table.bin); the rest
+     pass trial-divides them to 50,000 (tables sieved at runtime); the rest
      fall to Pollard's rho with Brent cycle search and batched gcd.
 
 Deterministic: fixed polynomial, fixed bases, no randomness, no writes
@@ -125,24 +125,47 @@ def _pollard(n):
         y += 1
 
 
+_STAGE2_CACHE = None
+
+
+def _stage2_tables():
+    """Primorial of primes in (10,000, 50,000] and that prime list.
+
+    Built once by a simple sieve; the product tree keeps the big-int
+    multiplications balanced so this costs only a few milliseconds,
+    and it runs only when stage 2 is actually needed.
+    """
+    global _STAGE2_CACHE
+    if _STAGE2_CACHE is not None:
+        return _STAGE2_CACHE
+    limit = 50000
+    sieve = bytearray(b"\x01") * (limit + 1)
+    sieve[0:2] = b"\x00\x00"
+    for i in range(2, int(limit ** 0.5) + 1):
+        if sieve[i]:
+            sieve[i * i::i] = b"\x00" * len(sieve[i * i::i])
+    primes2 = [i for i in range(10001, limit + 1) if sieve[i]]
+    level = list(primes2)
+    while len(level) > 1:
+        level = [
+            level[i] * level[i + 1] if i + 1 < len(level) else level[i]
+            for i in range(0, len(level), 2)
+        ]
+    _STAGE2_CACHE = (level[0], primes2)
+    return _STAGE2_CACHE
+
+
 def _stage2_trial(jobs, results):
     """Batch trial division to 50,000 for many composite residuals.
 
     jobs are [index, m, bound, known_composite] with bound >= 10,000 and
     m composite with no prime factor <= bound. Extracts every prime
     factor in (10,000, 50,000] using the same relevant-prime trick as
-    stage 1, with tables from table.bin (see tools/make_table.py).
-    Returns the jobs that still need work, or None if tables are absent.
+    stage 1. Tables are built at runtime by sieving (no binary files:
+    the entry must be source text only).
+    Returns the jobs that still need work.
     """
-    try:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "table.bin")
-        with open(path, "rb") as fh:
-            data = fh.read()
-    except OSError:
-        return None
-    primorial2 = int.from_bytes(data[:7184], "little")
-    primes2 = memoryview(data[7184:]).cast("H")
+    primorial2, primes2 = _stage2_tables()
     level = [job[1] for job in jobs]
     while len(level) > 1:
         level = [
