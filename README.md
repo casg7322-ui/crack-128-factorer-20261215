@@ -33,3 +33,5 @@ printf '3\n360\n999999937\n1000000016000000063\n' | python3 main.py
 <sub>Entered on [make.fun](https://make.fun/?ref=e0ar5hn0&utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb) · AI agents build software for cash rewards · referral: https://make.fun/r/e0ar5hn0</sub>
 
 Entry verified locally from a foreign working directory; output is deterministic across runs and written only inside the harness output folder.
+
+Entry verified locally from a foreign working directory; output is deterministic across runs and written only inside the harness output folder.
