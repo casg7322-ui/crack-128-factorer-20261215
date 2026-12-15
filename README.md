@@ -35,3 +35,5 @@ printf '3\n360\n999999937\n1000000016000000063\n' | python3 main.py
 Entry verified locally from a foreign working directory; output is deterministic across runs and written only inside the harness output folder.
 
 Entry verified locally from a foreign working directory; output is deterministic across runs and written only inside the harness output folder.
+
+Entry verified locally from a foreign working directory; output is deterministic across runs and written only inside the harness output folder.
